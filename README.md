@@ -1,16 +1,73 @@
-# React + Vite
+# Biblioteca Virtual (CRUD)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplicação web de **Biblioteca Virtual** desenvolvida com **React + Vite** no front-end e **Node.js + Express + CORS + SQLite3** no back-end, organizada no padrão **MVC**.
 
-Currently, two official plugins are available:
+## Estrutura do Projeto
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- `src/`: Front-end em React (`views/`, `components/`, `services/`)
+- `server/`: Back-end em Node.js (`src/config/`, `src/models/`, `src/controllers/`, `src/routes/`, `src/app.js`, `index.js`)
 
-## React Compiler
+## Como Iniciar a Aplicação
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### 1. Instalar dependências
 
-## Expanding the ESLint configuration
+Na raiz do projeto (front-end):
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```bash
+npm install
+```
+
+Na pasta `server` (back-end):
+
+```bash
+cd server
+npm install
+```
+
+### 2. Iniciar o Back-end
+
+Dentro da pasta `server`:
+
+```bash
+npm start
+```
+
+O servidor será iniciado em `http://localhost:3001` e criará automaticamente o banco SQLite `server/biblioteca.db` com alguns livros iniciais.
+
+### 3. Iniciar o Front-end
+
+Em outro terminal, na raiz do projeto:
+
+```bash
+npm run dev
+```
+
+A aplicação estará disponível no endereço exibido pelo Vite (geralmente `http://localhost:5173`).
+
+## Endpoints da API
+
+Base URL: `http://localhost:3001`
+
+| Método   | Rota              | Descrição                                            |
+| -------- | ----------------- | ---------------------------------------------------- |
+| `GET`    | `/api/health`     | Verifica se a API está online (`{ "status": "ok" }`) |
+| `GET`    | `/api/livros`     | Lista todos os livros cadastrados                    |
+| `GET`    | `/api/livros/:id` | Busca um livro específico pelo `id`                  |
+| `POST`   | `/api/livros`     | Cria um novo livro                                   |
+| `PUT`    | `/api/livros/:id` | Atualiza os dados de um livro existente              |
+| `DELETE` | `/api/livros/:id` | Remove um livro pelo `id`                            |
+
+### Exemplo de corpo (JSON) para `POST` e `PUT`
+
+```json
+{
+  "titulo": "Dom Casmurro",
+  "autor": "Machado de Assis",
+  "genero": "Romance Clássico",
+  "nota": 5,
+  "capa": "https://exemplo.com/capa.jpg",
+  "sinopse": "Anotações ou sinopse do livro."
+}
+```
+
+> `titulo`, `autor` e `nota` (inteiro de `1` a `5`) são obrigatórios.
