@@ -1,6 +1,6 @@
 # Biblioteca Virtual (CRUD)
 
-Aplicação web de **Biblioteca Virtual** desenvolvida com **React + Vite** no front-end e **Node.js + Express + CORS + SQLite3** no back-end, organizada no padrão **MVC**.
+Aplicação web de uma **Biblioteca Virtual** desenvolvida com **React** no front-end e **Node.js, Express e SQLite3** no back-end, organizada no padrão **MVC**.
 
 ## Estrutura do Projeto
 
