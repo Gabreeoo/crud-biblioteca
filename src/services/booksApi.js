@@ -12,10 +12,8 @@ async function request(url, options = {}) {
 
   if (!response.ok) {
     let message = `Erro na requisição (${response.status})`;
-    try {
-      const data = await response.json();
-      if (data?.error) message = data.error;
-    } catch {}
+    const data = await response.json().catch(() => null);
+    if (data?.error) message = data.error;
     throw new Error(message);
   }
 
