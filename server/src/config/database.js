@@ -1,10 +1,11 @@
 import path from "node:path";
+import process from "node:process";
 import { fileURLToPath } from "node:url";
 import sqlite3 from "sqlite3";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DB_PATH = path.resolve(__dirname, "../../biblioteca.db");
+const DB_PATH = process.env.DB_PATH || path.resolve(__dirname, "../../biblioteca.db");
 
 const sqlite = sqlite3.verbose();
 const db = new sqlite.Database(DB_PATH);
