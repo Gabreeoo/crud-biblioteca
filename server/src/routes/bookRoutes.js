@@ -1,7 +1,10 @@
 import { Router } from 'express';
 import { BookController } from '../controllers/bookController.js';
+import { requireAuth } from '../middlewares/authMiddleware.js';
 
 const router = Router();
+
+router.use(requireAuth);
 
 router.get('/', BookController.list);
 router.get('/:id', BookController.getById);

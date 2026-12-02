@@ -86,7 +86,38 @@ export async function initDatabase() {
       nota INTEGER NOT NULL DEFAULT 5 CHECK (nota >= 1 AND nota <= 5),
       capa TEXT NOT NULL DEFAULT '',
       sinopse TEXT NOT NULL DEFAULT '',
+      usuario_id INTEGER REFERENCES usuarios(id) ON DELETE CASCADE,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  const livroColumns = await all("PRAGMA table_info(livros)");
+  const hasUsuarioId = livroColumns.some((col) => col.name === "usuario_id");
+  if (!hasUsuarioId) {
+    await run(
+      "ALTER TABLE livros ADD COLUMN usuario_id INTEGER REFERENCES usuarios(id) ON DELETE CASCADE",
+    );
+  }
+
+  await run(`
+    CREATE TABLE IF NOT EXISTS usuarios (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      nome TEXT NOT NULL,
+      email TEXT NOT NULL UNIQUE,
+      senha_hash TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  await run(`
+    CREATE TABLE IF NOT EXISTS refresh_tokens (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      usuario_id INTEGER NOT NULL,
+      token_hash TEXT NOT NULL UNIQUE,
+      expires_at DATETIME NOT NULL,
+      revoked_at DATETIME DEFAULT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
     )
   `);
 
