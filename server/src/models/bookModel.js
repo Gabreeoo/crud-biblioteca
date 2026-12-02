@@ -1,35 +1,43 @@
 import { all, get, run } from '../config/database.js';
 
 export const BookModel = {
-  findAll() {
-    return all('SELECT * FROM livros ORDER BY id DESC');
+  findAllByUser(usuarioId) {
+    return all('SELECT * FROM livros WHERE usuario_id = ? ORDER BY id DESC', [
+      usuarioId,
+    ]);
   },
 
-  findById(id) {
-    return get('SELECT * FROM livros WHERE id = ?', [id]);
+  findByIdAndUser(id, usuarioId) {
+    return get('SELECT * FROM livros WHERE id = ? AND usuario_id = ?', [
+      id,
+      usuarioId,
+    ]);
   },
 
-  async create({ titulo, autor, genero, nota, capa, sinopse }) {
+  async create({ titulo, autor, genero, nota, capa, sinopse, usuarioId }) {
     const result = await run(
-      'INSERT INTO livros (titulo, autor, genero, nota, capa, sinopse) VALUES (?, ?, ?, ?, ?, ?)',
-      [titulo, autor, genero, nota, capa, sinopse]
+      'INSERT INTO livros (titulo, autor, genero, nota, capa, sinopse, usuario_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [titulo, autor, genero, nota, capa, sinopse, usuarioId],
     );
-    return this.findById(result.lastID);
+    return this.findByIdAndUser(result.lastID, usuarioId);
   },
 
-  async update(id, { titulo, autor, genero, nota, capa, sinopse }) {
+  async update(id, usuarioId, { titulo, autor, genero, nota, capa, sinopse }) {
     const result = await run(
       `UPDATE livros
        SET titulo = ?, autor = ?, genero = ?, nota = ?, capa = ?, sinopse = ?
-       WHERE id = ?`,
-      [titulo, autor, genero, nota, capa, sinopse, id]
+       WHERE id = ? AND usuario_id = ?`,
+      [titulo, autor, genero, nota, capa, sinopse, id, usuarioId],
     );
     if (result.changes === 0) return null;
-    return this.findById(id);
+    return this.findByIdAndUser(id, usuarioId);
   },
 
-  async remove(id) {
-    const result = await run('DELETE FROM livros WHERE id = ?', [id]);
+  async remove(id, usuarioId) {
+    const result = await run(
+      'DELETE FROM livros WHERE id = ? AND usuario_id = ?',
+      [id, usuarioId],
+    );
     return result.changes > 0;
   },
 };

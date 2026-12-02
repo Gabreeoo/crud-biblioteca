@@ -20,9 +20,9 @@ function parseBookPayload(body = {}) {
 }
 
 export const BookController = {
-  async list(_req, res) {
+  async list(req, res) {
     try {
-      const livros = await BookModel.findAll();
+      const livros = await BookModel.findAllByUser(req.user.id);
       res.json(livros);
     } catch (err) {
       console.error('Erro ao listar livros:', err);
@@ -32,7 +32,7 @@ export const BookController = {
 
   async getById(req, res) {
     try {
-      const livro = await BookModel.findById(req.params.id);
+      const livro = await BookModel.findByIdAndUser(req.params.id, req.user.id);
       if (!livro) {
         return res.status(404).json({ error: 'Livro não encontrado.' });
       }
@@ -50,7 +50,10 @@ export const BookController = {
     }
 
     try {
-      const created = await BookModel.create(data);
+      const created = await BookModel.create({
+        ...data,
+        usuarioId: req.user.id,
+      });
       res.status(201).json(created);
     } catch (err) {
       console.error('Erro ao criar livro:', err);
@@ -65,7 +68,7 @@ export const BookController = {
     }
 
     try {
-      const updated = await BookModel.update(req.params.id, data);
+      const updated = await BookModel.update(req.params.id, req.user.id, data);
       if (!updated) {
         return res.status(404).json({ error: 'Livro não encontrado.' });
       }
@@ -78,7 +81,7 @@ export const BookController = {
 
   async remove(req, res) {
     try {
-      const deleted = await BookModel.remove(req.params.id);
+      const deleted = await BookModel.remove(req.params.id, req.user.id);
       if (!deleted) {
         return res.status(404).json({ error: 'Livro não encontrado.' });
       }

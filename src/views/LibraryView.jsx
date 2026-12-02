@@ -5,9 +5,18 @@ import {
   updateBook,
   deleteBook,
 } from "../services/booksApi";
+import {
+  registerUser,
+  loginUser,
+  refreshSession,
+  logoutUser,
+} from "../services/usersApi";
 import { BookCard } from "../components/BookCard";
 import { BookModal } from "../components/BookModal";
 import { BookDetailModal } from "../components/BookDetailModal";
+import { ConfirmDeleteModal } from "../components/ConfirmDeleteModal";
+import { LoginModal } from "../components/LoginModal";
+import { RegisterModal } from "../components/RegisterModal";
 
 export function LibraryView() {
   const [books, setBooks] = useState([]);
@@ -18,6 +27,12 @@ export function LibraryView() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingBook, setEditingBook] = useState(null);
   const [selectedBook, setSelectedBook] = useState(null);
+  const [bookToDelete, setBookToDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [isRegisterOpen, setIsRegisterOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [registerSuccess, setRegisterSuccess] = useState("");
 
   const loadInitialBooks = useCallback(async () => {
     try {
@@ -41,9 +56,20 @@ export function LibraryView() {
 
   useEffect(() => {
     let active = true;
-    getBooks()
+    refreshSession()
+      .then((session) => {
+        if (!active) return null;
+        if (!session?.user) {
+          setCurrentUser(null);
+          setBooks([]);
+          setLoading(false);
+          return null;
+        }
+        setCurrentUser(session.user);
+        return getBooks();
+      })
       .then((data) => {
-        if (active) {
+        if (active && data) {
           setBooks(data);
           setError("");
         }
@@ -115,24 +141,53 @@ export function LibraryView() {
     }
   };
 
-  const handleDeleteBook = async (book) => {
-    if (
-      !window.confirm(
-        `Deseja realmente remover "${book.titulo}" da sua biblioteca?`,
-      )
-    ) {
-      return;
-    }
+  const handleRequestDeleteBook = (book) => {
+    setBookToDelete(book);
+  };
+
+  const handleConfirmDeleteBook = async (book) => {
     setError("");
+    setIsDeleting(true);
     try {
       await deleteBook(book.id);
       setBooks((prev) => prev.filter((b) => b.id !== book.id));
       if (selectedBook?.id === book.id) {
         setSelectedBook(null);
       }
+      setBookToDelete(null);
     } catch (err) {
       setError(err.message || "Erro ao excluir o livro.");
+    } finally {
+      setIsDeleting(false);
     }
+  };
+
+  const handleRegisterUser = async (userData) => {
+    const session = await registerUser(userData);
+    setCurrentUser(session.user);
+    setRegisterSuccess(
+      `Conta criada com sucesso! Bem-vindo(a), ${session.user.nome}.`,
+    );
+    setIsRegisterOpen(false);
+    await fetchBooks();
+  };
+
+  const handleLoginUser = async (credentials) => {
+    const session = await loginUser(credentials);
+    setCurrentUser(session.user);
+    setRegisterSuccess("");
+    setIsLoginOpen(false);
+    await fetchBooks();
+  };
+
+  const handleLogout = async () => {
+    await logoutUser();
+    setCurrentUser(null);
+    setBooks([]);
+    setSelectedBook(null);
+    setEditingBook(null);
+    setRegisterSuccess("");
+    setError("");
   };
 
   return (
@@ -146,13 +201,44 @@ export function LibraryView() {
             </div>
           </div>
 
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={handleOpenCreate}
-          >
-            + Adicionar Livro
-          </button>
+          <div className="header-actions">
+            {currentUser ? (
+              <>
+                <span className="user-badge">Olá, {currentUser.nome}</span>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={handleLogout}
+                >
+                  Sair
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={handleOpenCreate}
+                >
+                  + Adicionar Livro
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setIsLoginOpen(true)}
+                >
+                  Entrar
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => setIsRegisterOpen(true)}
+                >
+                  Criar Conta
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </header>
 
@@ -195,6 +281,20 @@ export function LibraryView() {
           </div>
         </section>
 
+        {registerSuccess && (
+          <div className="success-banner" role="status">
+            <span>{registerSuccess}</span>
+            <button
+              type="button"
+              className="modal-close"
+              onClick={() => setRegisterSuccess("")}
+              aria-label="Fechar aviso"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
         {error && (
           <div className="error-banner" role="alert">
             <span>{error}</span>
@@ -215,6 +315,33 @@ export function LibraryView() {
             </p>
             <h2>Carregando sua biblioteca...</h2>
             <p>Buscando livros salvos no banco de dados.</p>
+          </div>
+        ) : !currentUser ? (
+          <div className="empty-state">
+            <p className="empty-icon" aria-hidden="true">
+              🔒
+            </p>
+            <h2>Entre na sua conta para ver seus livros</h2>
+            <p>
+              Cada leitor possui sua própria estante pessoal. Faça login ou crie
+              uma conta para começar.
+            </p>
+            <div className="header-actions" style={{ justifyContent: "center" }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setIsLoginOpen(true)}
+              >
+                Entrar
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setIsRegisterOpen(true)}
+              >
+                Criar Conta
+              </button>
+            </div>
           </div>
         ) : filteredBooks.length === 0 ? (
           <div className="empty-state">
@@ -249,7 +376,7 @@ export function LibraryView() {
                 book={book}
                 onSelect={setSelectedBook}
                 onEdit={handleOpenEdit}
-                onDelete={handleDeleteBook}
+                onDelete={handleRequestDeleteBook}
               />
             ))}
           </section>
@@ -271,7 +398,28 @@ export function LibraryView() {
         book={selectedBook}
         onClose={() => setSelectedBook(null)}
         onEdit={handleOpenEdit}
-        onDelete={handleDeleteBook}
+        onDelete={handleRequestDeleteBook}
+      />
+
+      <ConfirmDeleteModal
+        book={bookToDelete}
+        isDeleting={isDeleting}
+        onCancel={() => setBookToDelete(null)}
+        onConfirm={handleConfirmDeleteBook}
+      />
+
+      <LoginModal
+        key={isLoginOpen ? "login-open" : "login-closed"}
+        isOpen={isLoginOpen}
+        onClose={() => setIsLoginOpen(false)}
+        onLogin={handleLoginUser}
+      />
+
+      <RegisterModal
+        key={isRegisterOpen ? "register-open" : "register-closed"}
+        isOpen={isRegisterOpen}
+        onClose={() => setIsRegisterOpen(false)}
+        onRegister={handleRegisterUser}
       />
     </div>
   );
